@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vael · Fichas da Campanha</title>
+<style>
+:root{--bg:#f4efe2;--card:#fffaf0;--ink:#2a2418;--mut:#5f5544;--line:#d3c7ab;--acc:#8a5a1f;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1226;--card:#171d3a;--ink:#efe8d2;--mut:#b4ae98;--line:#33406f;--acc:#e2b567;--on:#1a1405;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1226;--card:#171d3a;--ink:#efe8d2;--mut:#b4ae98;--line:#33406f;--acc:#e2b567;--on:#1a1405;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Georgia,'Times New Roman',serif}
+#app{max-width:960px;margin:0 auto;padding:16px}
+h1{margin:0;font-size:26px;letter-spacing:1px}
+header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut)}
+input,textarea{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:7px;width:100%;box-sizing:border-box}
+textarea{min-height:90px;resize:vertical}
+.abs{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.ab{text-align:center;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--card)}
+.ab input{text-align:center;font-size:20px}.ab b{display:block;font-size:22px;color:var(--acc)}
+.chk{flex-direction:row;align-items:center;gap:8px;font-size:15px;color:var(--ink)}.chk input{width:auto}.chk b{margin-left:auto;color:var(--acc)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.btn,.tab,.pl,.lnk{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;min-height:44px}
+.btn,.tab.on,.pl.on{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.lnk{border:0;background:none;color:var(--acc);text-decoration:underline;min-height:0;padding:2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.cells{display:flex;gap:4px;margin:4px 0}.cell{width:22px;height:22px;border-radius:50%;border:1px solid var(--acc);background:none;padding:0;cursor:pointer}.cell:disabled{cursor:default}.cell.k{border-width:2px}.cell.on{background:var(--acc)}
+small{color:var(--mut)}.msg{padding:24px;text-align:center}p{white-space:pre-wrap;margin:6px 0}
+h2{font-size:17px;margin:0 0 8px;color:var(--acc)}
+.mapa svg{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px}
+</style>
+</head>
+<body>
+<div id="app"><p class="msg">Carregando…</p></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const SUPABASE_URL='https://dxnvurnwsrdximoshspo.supabase.co',SUPABASE_KEY='sb_publishable_RSQkA0KzfYL4y4HGf6kfpQ_FdP_PsCH';
+(async()=>{
+const root=document.getElementById('app');
+const h=(t,a={},...k)=>{const e=document.createElement(t),pr={};for(const[x,v]of Object.entries(a)){if(x==='value'||x==='checked')pr[x]=v;else if(x==='class')e.className=v;else if(x.startsWith('on'))e[x]=v;else if(v===true)e.setAttribute(x,'');else if(v!==false&&v!=null)e.setAttribute(x,v)}for(const c of k.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));Object.assign(e,pr);return e};
+const AB=[['for','Força'],['des','Destreza'],['con','Constituição'],['int','Inteligência'],['sab','Sabedoria'],['car','Carisma']];
+const SK=[['Acrobacia','des'],['Adestrar Animais','sab'],['Arcanismo','int'],['Atletismo','for'],['Atuação','car'],['Enganação','car'],['Furtividade','des'],['História','int'],['Intimidação','car'],['Intuição','sab'],['Investigação','int'],['Medicina','sab'],['Natureza','int'],['Percepção','sab'],['Persuasão','car'],['Prestidigitação','des'],['Religião','int'],['Sobrevivência','sab']];
+const mod=v=>Math.floor(((+v||10)-10)/2),fmt=n=>(n>=0?'+':'')+n;
+const blank=()=>({nome:'',classe:'',raca:'',nivel:1,antec:'',alin:'',pv:10,pvMax:10,ca:10,desl:'9 m',abil:{for:10,des:10,con:10,int:10,sab:10,car:10},salv:[],per:[],ataques:'',magias:'',inv:'',tracos:'',lacuna:'',ecos:0,recup:false,desc:[]});
+const norm=d=>{const b=blank();return{...b,...d,abil:{...b.abil,...(d.abil||{})},desc:d.desc||[],salv:d.salv||[],per:d.per||[]}};
+if(SUPABASE_URL.startsWith('COLE')){root.replaceChildren(h('p',{class:'msg'},'Configure SUPABASE_URL e SUPABASE_KEY no topo do arquivo index.html.'));return}
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let me=null,dm=false,uid=null,sheet=null,note={txt:''},clock=0,list=[],names={},tab='ficha',draft={t:'',x:''},tmr,nt,err='',msg='',em='',pw='',pending=false;
+const fail=e=>{err=(e&&e.message)||'Erro ao acessar os dados.';render()};
+const save=()=>{clearTimeout(tmr);pending=true;const id=uid;tmr=setTimeout(async()=>{sheet.updated=Date.now();const r=await sb.from('sheets').upsert({user_id:id,data:sheet,updated_at:new Date().toISOString()});pending=false;if(r.error)fail(r.error)},500)};
+const soft=()=>{const a=document.activeElement;if(a&&root.contains(a)&&/INPUT|TEXTAREA/.test(a.tagName))return;render()};
+const open=async(id,quiet)=>{uid=id;if(!quiet){sheet=null;note={txt:''};render()}
+const r=await sb.from('sheets').select('data').eq('user_id',id).maybeSingle();if(r.error)return fail(r.error);
+sheet=r.data?norm(r.data.data):blank();
+if(dm){const n=await sb.from('dm_notes').select('txt').eq('user_id',id).maybeSingle();note=n.data||{txt:''}}
+soft()};
+const loadClock=async()=>{const r=await sb.from('clock').select('n').eq('id',1).maybeSingle();clock=r.data?r.data.n:0};
+const setClock=async n=>{clock=n;render();const r=await sb.from('clock').update({n}).eq('id',1);if(r.error)fail(r.error)};
+const loadList=async()=>{const[a,b]=await Promise.all([sb.from('sheets').select('user_id,data'),sb.from('profiles').select('id,email')]);list=(a.data||[]).map(r=>({id:r.user_id,...r.data}));names=Object.fromEntries((b.data||[]).map(p=>[p.id,p.email]))};
+const start=async()=>{const s=await sb.auth.getSession();const u=s.data.session&&s.data.session.user;if(!u){me=null;return render()}me=u.id;const p=await sb.from('profiles').select('role').eq('id',me).maybeSingle();dm=!!(p.data&&p.data.role==='dm');await loadClock();await loadMapa();if(dm){await loadList();render()}else await open(me)};
+const auth=async up=>{em=document.getElementById('em').value;pw=document.getElementById('pw').value;msg=em&&pw?'':'Preencha o e-mail e a senha (mínimo 6 caracteres).';render();if(!em||!pw)return;const c={email:em.trim(),password:pw};const r=up?await sb.auth.signUp(c):await sb.auth.signInWithPassword(c);if(r.error){msg=r.error.message;return render()}if(!r.data.session){msg='Conta criada. Confirme o e-mail e depois entre.';return render()}pw='';await start()};
+const logout=async()=>{await sb.auth.signOut();me=null;dm=false;sheet=null;uid=null;list=[];render()};
+const poll=async()=>{if(!me||pending)return;const a=document.activeElement;if(a&&root.contains(a)&&/INPUT|TEXTAREA/.test(a.tagName))return;await loadClock();await loadMapa();if(dm)await loadList();if(uid)await open(uid,true);else render()};
+const loginView=()=>h('div',{class:'card',style:'max-width:360px;margin:40px auto'},h('h1',{},'Vael · Fichas'),h('label',{style:'margin-top:12px'},'E-mail',h('input',{id:'em',type:'email',value:em,autocomplete:'username',oninput:e=>em=e.target.value})),h('label',{style:'margin-top:10px'},'Senha',h('input',{id:'pw',type:'password',value:pw,autocomplete:'current-password',oninput:e=>pw=e.target.value})),msg&&h('p',{},msg),h('div',{class:'bar',style:'margin-top:12px'},h('button',{class:'btn',onclick:()=>auth(false)},'Entrar'),h('button',{class:'tab',onclick:()=>auth(true)},'Criar conta')));
+const LOCS=[
+{id:'brenn',n:'Brenn',x:300,y:470,d:'Vila pequena no centro do Vale. O sino da torre está mudo.',s:'Ponto de partida. NPCs: Bram, Sera Holt, Nyssa, Vovó Hesk, Padre Tomás.'},
+{id:'torre',n:'Torre do Sino Mudo',x:350,y:415,d:'A torre da vila. A porta está selada com cera escura.',s:'Enigma 1: tocar os cinco badalos de trás para frente (Lua, Corvo, Pão, Rio, Lareira).'},
+{id:'cripta',n:'Cripta dos Nomes Riscados',x:170,y:290,fade:1,d:'Cripta escavada na colina, com paredes cobertas de nomes.',s:'Enigma 2: o nome que nunca foi gravado. A porta abre quando alguém diz Irelin Voss.'},
+{id:'obs',n:'Observatório de Maelis',x:560,y:200,fade:1,d:'Torre de pedra com espelhos voltados para o céu.',s:'Cinco espelhos. Ordem das estrelas: Lareira, Rio, Pão, Corvo, Lua.'},
+{id:'bib',n:'Biblioteca Que Esquece',x:770,y:320,fade:1,d:'Uma biblioteca antiga em meio às árvores.',s:'Os livros se reescrevem sozinhos. Um personagem precisa ser o guardião da leitura.'},
+{id:'cap',n:'Capela Quebrada',x:640,y:520,fade:1,d:'Capela em ruínas, esquecida pelos mapas oficiais.',s:'Santuário de Yvren Dask, o Cantor que queria contar a verdade.'},
+{id:'mont',n:'Montanha Calada',x:870,y:150,d:'Uma montanha onde nenhum som se propaga.',s:'É Ossenhal, a cidade apagada. O Sino Zero está no centro.'}];
+const BG=(()=>{let t='';for(let i=0;i<46;i++){const x=40+(i*173)%900,y=330+(i*97)%280;if(Math.abs(x-300)<90&&Math.abs(y-470)<70)continue;t+=`<path d="M${x} ${y}l7 -16 7 16z" fill="#6f7a4a" opacity=".55"/>`}
+return `<defs><radialGradient id="pg" cx=".5" cy=".5" r=".75"><stop offset="0" stop-color="#e6d6aa"/><stop offset="1" stop-color="#b99b62"/></radialGradient></defs><rect width="1000" height="640" fill="url(#pg)"/><rect x="8" y="8" width="984" height="624" fill="none" stroke="#5b513d" stroke-width="3"/><path d="M760 110l50-90 40 60 40-80 60 110z" fill="#8a7d63" stroke="#5b513d" stroke-width="2"/><path d="M0 380C200 330 330 420 520 380S850 330 1000 400" fill="none" stroke="#6d9bb0" stroke-width="12" opacity=".8"/>${t}<text x="30" y="52" font-size="30" font-family="Georgia,serif" fill="#3a3022" letter-spacing="4">VALE DE VAEL</text>`})();
+let selLoc=null,rev=['brenn','torre'];
+const loadMapa=async()=>{const r=await sb.from('map_state').select('data').eq('id',1).maybeSingle();if(r.data&&r.data.data&&r.data.data.rev)rev=r.data.data.rev};
+const setRev=async id=>{rev=rev.includes(id)?rev.filter(x=>x!==id):[...rev,id];render();const r=await sb.from('map_state').update({data:{rev}}).eq('id',1);if(r.error)fail(r.error)};
+const mapa=()=>{const fd=l=>clock>=8&&l.fade&&!dm,vis=LOCS.filter(l=>dm||rev.includes(l.id));
+let s='<svg viewBox="0 0 1000 640" role="img" aria-label="Mapa do Vale de Vael">'+BG;
+vis.forEach(l=>{if(l.id!=='brenn'&&l.id!=='torre')s+=`<path d="M300 470L${l.x} ${l.y}" stroke="#5b513d" stroke-width="2" stroke-dasharray="6 6" fill="none" opacity=".6"/>`});
+vis.forEach(l=>{const hid=!rev.includes(l.id),f=fd(l);s+=`<g data-id="${l.id}" style="cursor:pointer" opacity="${hid?.55:f?.6:1}">${selLoc===l.id?`<circle cx="${l.x}" cy="${l.y}" r="22" fill="none" stroke="#8a1f1f" stroke-width="3"/>`:''}<circle cx="${l.x}" cy="${l.y}" r="13" fill="${hid?'none':f?'#8d8568':'#8a5a1f'}" stroke="#2a2418" stroke-width="3" ${hid?'stroke-dasharray="4 3"':''}/><text x="${l.x}" y="${l.y+34}" text-anchor="middle" font-size="17" font-family="Georgia,serif" fill="#2a2418" stroke="#e8dcb8" stroke-width="4" paint-order="stroke">${f?'???':l.n}</text></g>`});
+const w=h('div',{class:'mapa',onclick:e=>{const g=e.target.closest('[data-id]');if(g){selLoc=g.dataset.id;render()}}});w.innerHTML=s+'</svg>';
+const L=LOCS.find(x=>x.id===selLoc);
+return h('div',{},w,clock>=8&&!dm&&h('small',{},'O Silêncio apagou partes do mapa.'),h('div',{class:'card',style:'margin-top:12px'},!L?h('small',{},dm?'Clique em um local. Locais tracejados estão escondidos dos jogadores.':'Toque em um local do mapa.'):[h('h2',{},fd(L)?'Local apagado':L.n),h('p',{},fd(L)?'O Silêncio apagou este lugar do mapa. Alguém precisa lembrar dele para que volte.':L.d),dm&&h('p',{},'Segredo (só o Mestre vê): '+L.s),dm&&h('button',{class:'btn',onclick:()=>setRev(L.id)},rev.includes(L.id)?'Esconder dos jogadores':'Revelar aos jogadores'),sheet?h('label',{style:'margin-top:10px'},'Minhas anotações sobre este local',h('textarea',{value:(sheet.mapa||{})[L.id]||'',oninput:e=>{sheet.mapa=sheet.mapa||{};sheet.mapa[L.id]=e.target.value;save()}})):h('small',{},'Escolha um jogador na lista para ver e editar as anotações dele.')]))};
+const inp=(k,l,type='text')=>h('label',{},l,h('input',{type,value:sheet[k]??'',oninput:e=>{sheet[k]=type==='number'?(+e.target.value||0):e.target.value;save()}}));
+const ta=(k,l)=>h('label',{class:'card'},l,h('textarea',{value:sheet[k],oninput:e=>{sheet[k]=e.target.value;save()}}));
+const chk=(arr,key,l,tot)=>h('label',{class:'chk'},h('input',{type:'checkbox',checked:arr.includes(key),onchange:()=>{const i=arr.indexOf(key);i<0?arr.push(key):arr.splice(i,1);save();render()}}),h('span',{},l),h('b',{},fmt(tot)));
+const clk=()=>h('div',{},h('b',{},'Relógio do Silêncio'),h('div',{class:'cells'},Array.from({length:12},(_,i)=>h('button',{class:'cell'+(i<clock?' on':'')+((i+1)%4===0?' k':''),disabled:!dm,'aria-label':'Marca '+(i+1),onclick:()=>setClock(i+1===clock?i:i+1)}))),h('small',{},'4: NPCs esquecem · 8: mapas se apagam · 12: idiomas somem'));
+const ficha=()=>{const L=Math.max(1,Math.min(20,+sheet.nivel||1)),pb=2+Math.floor((L-1)/4);
+return h('div',{},
+h('div',{class:'card'},h('div',{class:'grid'},inp('nome','Nome do personagem'),inp('classe','Classe'),inp('raca','Raça'),inp('nivel','Nível','number'),inp('antec','Antecedente'),inp('alin','Alinhamento'))),
+h('div',{class:'card'},h('div',{class:'grid'},inp('pv','PV atuais','number'),inp('pvMax','PV máximos','number'),inp('ca','Classe de Armadura','number'),inp('desl','Deslocamento'),h('label',{},'Bônus de proficiência',h('b',{},fmt(pb))),h('label',{},'Iniciativa',h('b',{},fmt(mod(sheet.abil.des)))))),
+h('div',{class:'abs'},AB.map(([k,n])=>h('div',{class:'ab'},h('small',{},n),h('input',{type:'number',min:1,max:30,value:sheet.abil[k],onchange:e=>{sheet.abil[k]=+e.target.value||10;save();render()}}),h('b',{},fmt(mod(sheet.abil[k])))))),
+h('div',{class:'cols',style:'margin-top:12px'},
+h('div',{class:'card'},h('h2',{},'Testes de resistência'),AB.map(([k,n])=>chk(sheet.salv,k,n,mod(sheet.abil[k])+(sheet.salv.includes(k)?pb:0)))),
+h('div',{class:'card'},h('h2',{},'Perícias'),SK.map(([n,k])=>chk(sheet.per,n,n+' ('+k.toUpperCase()+')',mod(sheet.abil[k])+(sheet.per.includes(n)?pb:0))))),
+h('div',{class:'card'},h('h2',{},'Minha Lacuna'),h('label',{},'O que meu personagem esqueceu',h('input',{value:sheet.lacuna,oninput:e=>{sheet.lacuna=e.target.value;save()}})),h('div',{class:'bar',style:'margin-top:10px;align-items:center'},h('b',{},'Ecos: '+sheet.ecos),h('button',{class:'tab',onclick:()=>{sheet.ecos=Math.max(0,sheet.ecos-1);save();render()}},'−1'),h('button',{class:'tab',onclick:()=>{sheet.ecos++;save();render()}},'+1'),h('label',{class:'chk'},h('input',{type:'checkbox',checked:sheet.recup,onchange:e=>{sheet.recup=e.target.checked;save()}}),'Memória recuperada')),h('small',{},'Gaste 3 Ecos para lembrar de algo útil.')),
+ta('ataques','Ataques e conjuração'),ta('magias','Magias'),ta('inv','Inventário e equipamento'),ta('tracos','Características, traços e história'))};
+const disc=()=>h('div',{},h('div',{class:'card'},h('h2',{},'Nova descoberta'),h('input',{placeholder:'Título',value:draft.t,oninput:e=>draft.t=e.target.value}),h('textarea',{placeholder:'Pistas, nomes, lugares, segredos…',value:draft.x,oninput:e=>draft.x=e.target.value,style:'margin:8px 0'}),h('button',{class:'btn',onclick:()=>{if(!draft.t.trim()&&!draft.x.trim())return;sheet.desc.unshift({t:draft.t.trim()||'Sem título',x:draft.x.trim(),d:new Date().toLocaleDateString('pt-BR'),dm});draft={t:'',x:''};save();render()}},'Adicionar descoberta')),
+sheet.desc.length?sheet.desc.map((d,i)=>h('div',{class:'card'},h('b',{},d.t),h('small',{},' · '+d.d+(d.dm?' · Mestre':'')),h('p',{},d.x),h('button',{class:'lnk',onclick:()=>{sheet.desc.splice(i,1);save();render()}},'Remover'))):h('p',{class:'msg'},'Nenhuma descoberta ainda.'));
+const dmnote=()=>h('div',{class:'card'},h('h2',{},'Notas do Mestre (só você vê)'),h('textarea',{style:'min-height:220px',placeholder:'Segredo por trás da Lacuna, ganchos, pistas pendentes…',value:note.txt||'',oninput:e=>{note.txt=e.target.value;clearTimeout(nt);const id=uid;nt=setTimeout(()=>sb.from('dm_notes').upsert({user_id:id,txt:note.txt}).then(r=>r.error&&fail(r.error)),500)}}));
+const render=()=>{if(!me){root.replaceChildren(loginView());return}const tabs=[['ficha','Ficha'],['desc','Descobertas'],['mapa','Mapa']];if(dm)tabs.push(['dm','Notas do Mestre']);
+root.replaceChildren(...[
+h('header',{},h('div',{},h('h1',{},'Vael · Fichas'),h('small',{},dm?'Modo Mestre: você vê todas as fichas':'Só você e o Mestre veem esta ficha')),h('div',{},clk(),h('button',{class:'lnk',onclick:logout},'Sair'))),
+err&&h('p',{class:'msg'},err),
+dm&&h('div',{class:'bar'},list.length?list.map(x=>h('button',{class:'pl'+(x.id===uid?' on':''),onclick:()=>{open(x.id);tab='ficha'}},(names[x.id]||'Jogador')+' · '+(x.nome||'sem nome'))):h('small',{},'Nenhum jogador criou ficha ainda.')),
+(sheet||dm||tab==='mapa')?h('div',{},h('div',{class:'bar'},tabs.map(([k,n])=>h('button',{class:'tab'+(tab===k?' on':''),onclick:()=>{tab=k;render()}},n))),tab==='mapa'?mapa():!sheet?h('p',{class:'msg'},'Escolha um jogador na lista.'):tab==='desc'?disc():tab==='dm'&&dm?dmnote():ficha()):h('p',{class:'msg'},'Carregando…')].filter(Boolean))};
+render();
+await start();setInterval(poll,15000);
+})();
+</script>
+</body>
+</html>
